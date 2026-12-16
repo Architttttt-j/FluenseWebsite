@@ -7,6 +7,11 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 
 const COLORS = ["#0d6c85","#367f79","#8b745c","#bd744f","#5e7d8b","#789b8c","#a78b70","#7d8f70"];
 const PRODUCTS: Record<string, string> = { p001:"Fluensol 500mg", p002:"Caldent Plus", p003:"NeuPlex D3", p004:"Gastrovex", p005:"CardiShield", p006:"DiabaCare XR", p007:"RespiClear", p008:"PainEase 650" };
+const formatVisitDate = (date: string) => {
+  const [year, month, day] = date.split("-").map(Number);
+  if (!year || !month || !day) return date;
+  return new Date(year, month - 1, day).toLocaleDateString("en", { day:"numeric", month:"short" });
+};
 const Tip = ({ active, payload, label }: any) => active && payload?.length ? (
   <div style={{ background:"var(--bg-card)", border:"1px solid var(--border-light)", borderRadius:8, padding:"10px 14px", fontSize:12.5 }}>
     <p style={{ color:"var(--text-secondary)", marginBottom:4 }}>{label}</p>
@@ -18,8 +23,7 @@ export default function ReportsPage() {
   const { activeUser } = useAuth();
   const currentYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState(String(currentYear));
-  const [selectedMonth, setSelectedMonth] = useState("");
-  const [selectedWeek, setSelectedWeek] = useState("");
+  const [selectedMonth, setSelectedMonth] = useState(String(new Date().getMonth() + 1).padStart(2, "0"));
   const [selectedRegion, setSelectedRegion] = useState("");
   const [stats, setStats]       = useState<any>(null);
   const [mrPerf, setMrPerf]     = useState<any[]>([]);
@@ -29,23 +33,12 @@ export default function ReportsPage() {
   const [reportClients, setReportClients] = useState<any[]>([]);
   const [reportVisits, setReportVisits] = useState<any[]>([]);
 
-  const period = selectedWeek
-    ? `week${selectedYear}-${selectedMonth}-${selectedWeek}`
-    : selectedMonth
-      ? `month${selectedYear}-${selectedMonth}`
-      : `year${selectedYear}`;
+  const period = `month${selectedYear}-${selectedMonth}`;
 
   const reportRange = (() => {
-    if (!selectedMonth) return { start: `${selectedYear}-01-01`, end: `${selectedYear}-12-31` };
     const month = Number(selectedMonth);
     const lastDay = new Date(Number(selectedYear), month, 0).getDate();
-    if (!selectedWeek) return { start: `${selectedYear}-${selectedMonth}-01`, end: `${selectedYear}-${selectedMonth}-${String(lastDay).padStart(2, "0")}` };
-    const startDay = 1 + (Number(selectedWeek) - 1) * 7;
-    const endDay = Math.min(Number(selectedWeek) * 7, lastDay);
-    return {
-      start: `${selectedYear}-${selectedMonth}-${String(startDay).padStart(2, "0")}`,
-      end: `${selectedYear}-${selectedMonth}-${String(endDay).padStart(2, "0")}`,
-    };
+    return { start: `${selectedYear}-${selectedMonth}-01`, end: `${selectedYear}-${selectedMonth}-${String(lastDay).padStart(2, "0")}` };
   })();
 
   const load = useCallback(async () => {
@@ -64,11 +57,7 @@ export default function ReportsPage() {
     }
   }, [period, reportRange.start, reportRange.end, selectedRegion, activeUser]);
 
-  const periodLabel = selectedWeek
-    ? `Week ${selectedWeek} of ${new Date(Number(selectedYear), Number(selectedMonth) - 1).toLocaleString("en", { month: "long" })} ${selectedYear}`
-    : selectedMonth
-      ? `${new Date(Number(selectedYear), Number(selectedMonth) - 1).toLocaleString("en", { month: "long" })} ${selectedYear}`
-      : String(selectedYear);
+  const periodLabel = `${new Date(Number(selectedYear), Number(selectedMonth) - 1).toLocaleString("en", { month: "long" })} ${selectedYear}`;
 
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
@@ -76,37 +65,29 @@ export default function ReportsPage() {
   }, [activeUser?.role]);
 
   const reportDoctors = reportClients.filter((client: any) => client.type === "doctor");
-  const reportBuckets = [0, 1, 2, 3].map(bucket => {
-    const start = new Date(`${reportRange.start}T00:00:00`);
-    const end = new Date(`${reportRange.end}T00:00:00`);
-    const span = Math.max(1, Math.ceil((end.getTime() - start.getTime()) / 86400000) + 1);
-    const bucketStart = new Date(start);
-    bucketStart.setDate(start.getDate() + Math.floor(bucket * span / 4));
-    const bucketEnd = new Date(start);
-    bucketEnd.setDate(start.getDate() + Math.floor((bucket + 1) * span / 4) - 1);
-    return { start: bucketStart.toISOString().slice(0, 10), end: bucketEnd.toISOString().slice(0, 10) };
-  });
   const reportRows = reportDoctors.map((client: any, index: number) => {
-    const visits = reportVisits.filter((visit: any) => visit.clientId === client.id);
-    const bucketCounts = reportBuckets.map(bucket => visits.filter((visit: any) => visit.date >= bucket.start && visit.date <= bucket.end).length);
-    return { client, serial: index + 1, bucketCounts, total: bucketCounts.reduce((sum, count) => sum + count, 0) };
+    const visits = reportVisits
+      .filter((visit: any) => visit.clientId === client.id)
+      .sort((a: any, b: any) => a.date.localeCompare(b.date));
+    const visitDates = [0, 1, 2, 3].map(visitIndex => visits[visitIndex]?.date || "");
+    return { client, serial: index + 1, visitDates, total: visitDates.filter(Boolean).length };
   });
-  const reportSummary = reportBuckets.map((bucket, index) => ({
-    calls: reportRows.reduce((sum, row) => sum + row.bucketCounts[index], 0),
-    doctors: reportRows.filter(row => row.bucketCounts[index] > 0).length,
+  const reportSummary = [0, 1, 2, 3].map(index => ({
+    calls: reportRows.filter(row => row.visitDates[index]).length,
+    doctors: reportRows.filter(row => row.visitDates[index]).length,
   }));
-  const reportTotalCalls = reportSummary.reduce((sum, bucket) => sum + bucket.calls, 0);
+  const reportTotalCalls = reportRows.reduce((sum, row) => sum + row.total, 0);
   const managerName = activeUser?.role === "admin" ? activeUser.name : "—";
   const selectedRegionName = availableRegions.find((region: any) => region.id === selectedRegion)?.name;
   const headquarters = selectedRegionName || activeUser?.region || reportDoctors[0]?.region || "—";
 
   const exportReportCsv = () => {
     if (!reportRows.length) return;
-    downloadCsv(`doctor-visit-report-${selectedYear}${selectedMonth ? `-${selectedMonth}` : ""}.csv`, [
+    downloadCsv(`doctor-visit-report-${selectedYear}-${selectedMonth}.csv`, [
       "Name Of BE", "HQ", "Manager", "Total Calls", "No Of Drs", "Dr Name", "Speciality", "City", "Visit 1", "Visit 2", "Visit 3", "Visit 4",
     ], reportRows.map(row => [
       activeUser?.name || "—", headquarters, managerName, reportTotalCalls, reportDoctors.length,
-      row.client.name, row.client.specialty || "—", row.client.region || "—", ...row.bucketCounts,
+      row.client.name, row.client.specialty || "—", row.client.region || "—", ...row.visitDates,
     ]));
   };
 
@@ -135,18 +116,13 @@ export default function ReportsPage() {
             <option value="">All Regions</option>
             {availableRegions.map((region: any) => <option key={region.id} value={region.id}>{region.name}</option>)}
           </select>}
-          <select className="form-select" value={selectedYear} onChange={e => { setSelectedYear(e.target.value); setSelectedMonth(""); setSelectedWeek(""); }} style={{ width:"auto" }}>
+          <select className="form-select" value={selectedYear} onChange={e => setSelectedYear(e.target.value)} style={{ width:"auto" }}>
             {Array.from({ length:5 }, (_, index) => currentYear - 4 + index).map(year => (
               <option key={year} value={String(year)}>{year}</option>
             ))}
           </select>
-          <select className="form-select" value={selectedMonth} onChange={e => { setSelectedMonth(e.target.value); setSelectedWeek(""); }} style={{ width:"auto" }}>
-            <option value="">All months</option>
+          <select className="form-select" value={selectedMonth} onChange={e => setSelectedMonth(e.target.value)} style={{ width:"auto" }}>
             {Array.from({ length:12 }, (_, index) => <option key={index} value={String(index + 1).padStart(2, "0")}>{new Date(2000, index).toLocaleString("en", { month:"short" })}</option>)}
-          </select>
-          <select className="form-select" value={selectedWeek} onChange={e => setSelectedWeek(e.target.value)} disabled={!selectedMonth} style={{ width:"auto" }}>
-            <option value="">All weeks</option>
-            {[1,2,3,4].map(week => <option key={week} value={String(week)}>Week {week}</option>)}
           </select>
         </div>
       </div>
@@ -176,12 +152,12 @@ export default function ReportsPage() {
         <div style={{ display:"grid", gridTemplateColumns:"minmax(220px, 1.5fr) repeat(4, minmax(90px, 1fr)) minmax(90px, 1fr)", borderTop:"1px solid var(--border-light)", minWidth:760 }}>
           <div style={{ padding:"10px 14px", fontWeight:700 }}>Summary</div>
           {reportSummary.map((summary, index) => <div key={index} style={{ padding:"8px", textAlign:"center", borderLeft:"1px solid var(--border-light)" }}><small style={{ display:"block", color:"var(--text-muted)", fontSize:10, marginBottom:4 }}>Visit {index + 1}</small><strong>{summary.calls}</strong><small style={{ display:"block", color:"var(--text-muted)", fontSize:10 }}>{summary.doctors} Drs</small></div>)}
-          <div style={{ padding:"8px", textAlign:"center", borderLeft:"1px solid var(--border-light)" }}><small style={{ display:"block", color:"var(--text-muted)", fontSize:10, marginBottom:4 }}>Total Calls</small><strong>{reportTotalCalls}</strong><small style={{ display:"block", color:"var(--text-muted)", fontSize:10 }}>All visits</small></div>
+          <div style={{ padding:"8px", textAlign:"center", borderLeft:"1px solid var(--border-light)" }}><small style={{ display:"block", color:"var(--text-muted)", fontSize:10, marginBottom:4 }}>Total Calls</small><strong>{reportTotalCalls}</strong><small style={{ display:"block", color:"var(--text-muted)", fontSize:10 }}>Shown visits</small></div>
         </div>
         <div className="table-wrapper">
           <table style={{ minWidth:760 }}>
             <thead><tr><th>Sr No</th><th>Dr Name</th><th>Speciality</th><th>City</th><th>Visit 1</th><th>Visit 2</th><th>Visit 3</th><th>Visit 4</th><th>Total</th></tr></thead>
-            <tbody>{reportRows.map(row => <tr key={row.client.id}><td>{row.serial}</td><td style={{ fontWeight:500 }}>{row.client.name}</td><td>{row.client.specialty || "—"}</td><td>{row.client.region || "—"}</td>{row.bucketCounts.map((count, index) => <td key={index}>{count || ""}</td>)}<td style={{ fontWeight:700 }}>{row.total || ""}</td></tr>)}</tbody>
+            <tbody>{reportRows.map(row => <tr key={row.client.id}><td>{row.serial}</td><td style={{ fontWeight:500 }}>{row.client.name}</td><td>{row.client.specialty || "—"}</td><td>{row.client.region || "—"}</td>{row.visitDates.map((date, index) => <td key={index}>{date ? formatVisitDate(date) : ""}</td>)}<td style={{ fontWeight:700 }}>{row.total || ""}</td></tr>)}</tbody>
           </table>
           {!reportRows.length && <div style={{ padding:32, textAlign:"center", color:"var(--text-muted)" }}>No doctor visit data for this period</div>}
         </div>

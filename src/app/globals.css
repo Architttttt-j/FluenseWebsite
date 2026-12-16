@@ -195,23 +195,10 @@ tbody tr:hover { background: var(--bg-secondary); }
 .company-info-item span { color: var(--text-secondary); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; }
 .company-info-item strong { color: var(--text-primary); font-size: 0.94rem; overflow-wrap: anywhere; }
 
-.contact-grid { display: grid; grid-template-columns: 0.8fr 1.2fr; gap: 28px; align-items: start; }
-.contact-card, .contact-form { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 22px; }
-.contact-card h3 { font-size: 1.35rem; margin-bottom: 16px; }
-.contact-card ul { list-style: none; display: grid; gap: 16px; }
-.contact-card li { display: flex; flex-direction: column; gap: 5px; color: var(--text-secondary); }
-.contact-card li strong { color: var(--text-primary); font-size: 0.9rem; }
-.serving-box { margin-top: 20px; display: flex; flex-direction: column; gap: 6px; padding: 12px 0 0; border-top: 1px solid var(--border); color: var(--accent); font-weight: 700; }
-.field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.contact-form label { display: flex; flex-direction: column; gap: 8px; color: var(--text-primary); font-weight: 600; }
-.contact-form input, .contact-form select, .contact-form textarea { width: 100%; border: 1px solid var(--border); background: var(--bg-input); border-radius: 5px; min-height: 44px; padding: 10px 12px; color: var(--text-primary); outline: none; }
-.contact-form textarea { min-height: 140px; resize: vertical; }
-.contact-form input:focus, .contact-form select:focus, .contact-form textarea:focus { border-color: rgba(13,108,133,0.5); box-shadow: 0 0 0 3px rgba(13,108,133,0.08); }
-.full-width { grid-column: 1 / -1; }
-.submit-button { margin-top: 18px; }
-.privacy-note { margin-top: 14px; color: var(--text-secondary); font-size: 0.88rem; }
-
 .login-shell { min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; background: var(--bg-primary); }
+.login-shell { position: relative; }
+.login-brand { position: absolute; top: 20px; left: 24px; z-index: 1; }
+.login-brand img { width: 150px; height: auto; }
 .login-panel { width: min(420px, 100%); padding: 32px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 9px; }
 
 .site-footer { background: #203a3d; color: rgba(255,255,255,0.85); padding-top: 26px; }
@@ -238,7 +225,6 @@ tbody tr:hover { background: var(--bg-secondary); }
 .empty-state { background: #fff; border: 1px dashed var(--border-light); border-radius: 6px; text-align: center; padding: 22px 18px; color: var(--text-secondary); }
 
 @media (max-width: 980px) {
-  .contact-grid { grid-template-columns: 1fr; }
   .app-sidebar { width: 208px !important; }
   .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .company-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -256,11 +242,10 @@ tbody tr:hover { background: var(--bg-secondary); }
   .hero-section { padding: 38px 0; }
   .hero-copy h1 { max-width: 100%; font-size: clamp(2.1rem, 10vw, 3rem); }
   .hero-actions, .partnership-actions { justify-content: flex-start; }
-  .product-grid, .partnership-grid, .company-grid, .field-grid, .footer-grid { grid-template-columns: 1fr; }
+  .product-grid, .partnership-grid, .company-grid, .footer-grid { grid-template-columns: 1fr; }
   .product-grid { gap: 14px; }
   .product-toolbar { grid-template-columns: 1fr; }
   .site-nav { min-height: 64px; }
-  .contact-card, .contact-form { padding: 18px; }
   .fluense-site .btn { width: 100%; }
   .hero-actions .btn, .partnership-actions .btn { width: auto; }
   .product-detail-page { padding: 32px 0 48px; }
@@ -311,12 +296,20 @@ tbody tr:hover { background: var(--bg-secondary); }
 .sidebar-link[aria-current="page"] { background: var(--accent-soft) !important; color: var(--accent) !important; }
 .sidebar-user-card { background: transparent !important; border-radius: 0 !important; padding: 8px 10px !important; }
 .app-header { padding: 0 24px !important; }
+.app-header-title { min-width: 0; }
+.app-header-brand { display: none; }
 .search-box { min-width: 0; }
 .search-box input { min-width: 0; }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 640px) {
   .app-header { padding: 0 14px !important; }
+  .app-header-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .app-header-title h2 { font-size: 12px !important; }
+  .app-header-brand { display: block; flex-shrink: 0; }
+  .app-header-brand img { width: 98px; height: auto; }
+  .login-brand { top: 14px; left: 16px; }
+  .login-brand img { width: 124px; }
   .page-content > .flex-between { align-items: flex-start; flex-wrap: wrap; gap: 12px; }
   .page-content > .flex-between > div:last-child { max-width: 100%; flex-wrap: wrap; }
   .page-content > div[style*="display: flex"] { flex-wrap: wrap; }
@@ -442,17 +435,6 @@ tbody tr:hover { background: var(--bg-secondary); }
 .fluense-site .company-info-item span { color: #71828b; font-size: 10px; letter-spacing: .12em; }
 .fluense-site .company-info-item strong { font-size: 14px; font-weight: 550; }
 
-.fluense-site .contact-section { background: #eff3ef; }
-.fluense-site .contact-grid { gap: 24px; }
-.fluense-site .contact-card, .fluense-site .contact-form { padding: 30px; border-color: var(--site-border); border-radius: 2px; background: #fbfcfa; box-shadow: none; }
-.fluense-site .contact-card h3 { margin-bottom: 22px; font-size: 1.35rem; font-weight: 550; }
-.fluense-site .contact-card li { color: var(--site-muted); font-size: 13px; }
-.fluense-site .contact-card li strong { font-size: 12px; font-weight: 600; }
-.fluense-site .serving-box { color: var(--site-accent); }
-.fluense-site .contact-form label { color: var(--site-ink); font-size: 12px; font-weight: 550; }
-.fluense-site .contact-form input, .fluense-site .contact-form select, .fluense-site .contact-form textarea { border-color: var(--site-border); border-radius: 2px; background: #fff; color: var(--site-ink); font-size: 13px; }
-.fluense-site .contact-form input:focus, .fluense-site .contact-form select:focus, .fluense-site .contact-form textarea:focus { border-color: var(--site-accent); box-shadow: 0 0 0 3px rgba(42,157,143,.1); }
-.fluense-site .privacy-note { color: #71828b; font-size: 12px; }
 .fluense-site .site-footer { padding-top: 52px; background: var(--site-ink); }
 .fluense-site .footer-grid { padding-bottom: 44px; }
 .fluense-site .site-footer h3, .fluense-site .site-footer h4 { font-weight: 550; }
@@ -497,7 +479,21 @@ tbody tr:hover { background: var(--bg-secondary); }
 .fluense-site .presence-intro { min-height: 0; align-items: flex-start; padding: 0 0 22px; border: 0; background: transparent; }
 .fluense-site .presence-intro h3 { max-width: 430px; }
 .fluense-site .presence-intro p { max-width: 440px; }
-.fluense-site .india-map-shell { position: relative; padding: 16px 20px 10px; border: 1px solid var(--site-border); background: rgba(255,255,255,.55); }
+.fluense-site .india-map-shell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px; /* larger box */
+  border: 1px solid var(--site-border);
+  background: rgba(255,255,255,.55);
+  position: relative;
+}
+.fluense-site .india-map-vector-wrap {
+  max-width: 560px; /* wider container */
+  margin: 0 auto;
+}
+
 .fluense-site .india-map-vector-wrap { max-width: 440px; margin: 0 auto; }
 .fluense-site .india-map-vector { display: block; width: 100%; height: auto; max-height: 490px; overflow: visible; }
 .fluense-site .india-map-vector [data-state] { cursor: pointer; outline: none; stroke: #fff; stroke-width: 1.25px; transition: fill .18s ease, stroke .18s ease, filter .18s ease; }
@@ -552,9 +548,6 @@ tbody tr:hover { background: var(--bg-secondary); }
   .fluense-site .product-toolbar { justify-content: stretch; }
   .fluense-site .search-box { width: 100%; }
   .fluense-site .product-card-image { height: 200px; }
-  .fluense-site .contact-card, .fluense-site .contact-form { padding: 22px; }
-  .fluense-site .field-grid { grid-template-columns: 1fr; }
-  .fluense-site .full-width { grid-column: auto; }
   .fluense-site .footer-grid { grid-template-columns: 1fr 1fr; gap: 28px 20px; }
   .fluense-site .btn { width: auto; }
 }

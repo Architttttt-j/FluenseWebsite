@@ -33,6 +33,14 @@ export const api = {
   login: (email: string, password: string) =>
     request("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
   getMe: () => request("/auth/me"),
+  changePassword: async (currentPassword: string, newPassword: string) => {
+    const result = await request("/auth/change-password", {
+      method: "POST",
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+    if (result?.access_token) localStorage.setItem("fluense_token", result.access_token);
+    return result;
+  },
   impersonate: (id: string) => request(`/auth/impersonate/${id}`, { method: "POST" }),
 
   // Users
@@ -53,6 +61,16 @@ export const api = {
 
   // Regions
   getRegions: () => request("/regions"),
+  getManagedRegions: () => request("/regions/manage"),
+  createRegion: (data: { name: string; city: string }) =>
+    request("/regions/manage", { method: "POST", body: JSON.stringify(data) }),
+  createManagedMember: (data: Record<string, unknown>) =>
+    request("/regions/manage/members", { method: "POST", body: JSON.stringify(data) }),
+  updateManagedMember: (id: string, data: { role: "mr" | "admin"; regionId: string }) =>
+    request(`/regions/manage/members/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+  updateRegion: (id: string, data: { name: string; city: string }) =>
+    request(`/regions/manage/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+  deleteRegion: (id: string) => request(`/regions/manage/${id}`, { method: "DELETE" }),
 
   // Attendance
   getAttendance: (params: Record<string, string> = {}) => {

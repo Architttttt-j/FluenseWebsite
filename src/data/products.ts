@@ -4,8 +4,8 @@ export const companyInfo = {
   industry: "Pharmaceuticals & Healthcare",
   address: "[Full Company Address]",
   headOffice: "[Full Address]",
-  email: "[Company Email]",
-  phone: "[Phone Number]",
+  email: "info@fluense.in",
+  phone: "+91 88888 81961",
   website: "[Website URL]",
   established: "[Year]",
   shortDescription:

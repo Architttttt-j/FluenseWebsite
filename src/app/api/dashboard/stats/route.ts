@@ -41,6 +41,8 @@ export async function GET(req: NextRequest) {
         visitsThisWeek: 0,
         visitsThisMonth: 0,
         visitsInPeriod: 0,
+        uniqueClientsVisited: 0,
+        visitedMrIds: [],
         avgVisitsPerMr: 0,
       });
     }
@@ -49,21 +51,60 @@ export async function GET(req: NextRequest) {
     const weekCutoff = daysAgo(7);
     const monthCutoff = daysAgo(30);
 
-    const [presentToday, visitsToday, visitsWeek, visitsMonth, visitsInPeriod] = await Promise.all([
+    const [presentToday, recentVisitStats, periodVisitStats] = await Promise.all([
       Attendance.countDocuments({ mrId: { $in: mrIds }, date: todayStr }),
-      Visit.countDocuments({ mrId: { $in: mrIds }, date: todayStr }),
-      Visit.countDocuments({ mrId: { $in: mrIds }, date: { $gte: weekCutoff } }),
-      Visit.countDocuments({ mrId: { $in: mrIds }, date: { $gte: monthCutoff } }),
-      Visit.countDocuments({ mrId: { $in: mrIds }, date: { $gte: reportRange.start, $lte: reportRange.end } }),
+      Visit.aggregate<{
+        visitsToday: number;
+        visitsThisWeek: number;
+        visitsThisMonth: number;
+      }>([
+        { $match: { mrId: { $in: mrIds }, date: { $gte: monthCutoff } } },
+        {
+          $group: {
+            _id: null,
+            visitsToday: { $sum: { $cond: [{ $eq: ["$date", todayStr] }, 1, 0] } },
+            visitsThisWeek: { $sum: { $cond: [{ $gte: ["$date", weekCutoff] }, 1, 0] } },
+            visitsThisMonth: { $sum: 1 },
+          },
+        },
+      ]),
+      Visit.aggregate<{
+        visitsInPeriod: number;
+        uniqueClientsVisited: number;
+        visitedMrIds: string[];
+      }>([
+        { $match: { mrId: { $in: mrIds }, date: { $gte: reportRange.start, $lte: reportRange.end } } },
+        {
+          $group: {
+            _id: null,
+            visitsInPeriod: { $sum: 1 },
+            uniqueClientIds: { $addToSet: "$clientId" },
+            visitedMrIds: { $addToSet: "$mrId" },
+          },
+        },
+        {
+          $project: {
+            _id: 0,
+            visitsInPeriod: 1,
+            uniqueClientsVisited: { $size: "$uniqueClientIds" },
+            visitedMrIds: 1,
+          },
+        },
+      ]),
     ]);
+    const recentStats = recentVisitStats[0];
+    const periodStats = periodVisitStats[0];
+    const visitsInPeriod = periodStats?.visitsInPeriod ?? 0;
 
     return ok({
       totalMrs: mrIds.length,
       presentToday,
-      visitsToday,
-      visitsThisWeek: visitsWeek,
-      visitsThisMonth: visitsMonth,
+      visitsToday: recentStats?.visitsToday ?? 0,
+      visitsThisWeek: recentStats?.visitsThisWeek ?? 0,
+      visitsThisMonth: recentStats?.visitsThisMonth ?? 0,
       visitsInPeriod,
+      uniqueClientsVisited: periodStats?.uniqueClientsVisited ?? 0,
+      visitedMrIds: periodStats?.visitedMrIds ?? [],
       avgVisitsPerMr: mrIds.length > 0 ? +(visitsInPeriod / mrIds.length).toFixed(1) : 0,
     });
   } catch (e: any) {

@@ -26,6 +26,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       sub: target._id.toString(),
       role: target.role,
       email: target.email,
+      tokenVersion: target.authVersion ?? 0,
       impersonatedBy: currentUser._id.toString(),
     });
 

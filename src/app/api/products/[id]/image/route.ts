@@ -1,17 +1,12 @@
 import { NextRequest } from "next/server";
-import { mkdir, writeFile } from "fs/promises";
-import path from "path";
 import { connectDB } from "@/lib/db/mongoose";
 import { Product } from "@/lib/models";
 import { err, getAuthUserDoc, ok, serializeDoc } from "@/lib/utils";
+import { optimizedImageUrl, uploadToCloudinary } from "@/lib/cloudinary";
 
 type Context = { params: { id: string } };
 
-const imageTypes: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-};
+export const runtime = "nodejs";
 
 export async function POST(req: NextRequest, { params }: Context) {
   try {
@@ -24,20 +19,25 @@ export async function POST(req: NextRequest, { params }: Context) {
     const file = formData.get("file");
     if (!file || typeof file === "string") return err("No image provided");
 
-    const extension = imageTypes[file.type];
-    if (!extension) return err("Invalid image type. Use JPG, PNG or WebP.");
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      return err("Invalid image type. Use JPG, PNG or WebP.");
+    }
     if (file.size === 0) return err("The selected image is empty.");
     if (file.size > 5 * 1024 * 1024) return err("Image is too large. Maximum size is 5MB.");
 
     const product = await Product.findById(params.id);
     if (!product) return err("Product not found", 404);
 
-    const uploadDir = path.join(process.cwd(), "public", "uploads", "products");
-    await mkdir(uploadDir, { recursive: true });
-    const filename = `${params.id}_${Date.now()}.${extension}`;
-    await writeFile(path.join(uploadDir, filename), Buffer.from(await file.arrayBuffer()));
-
-    product.imageUrl = `/uploads/products/${filename}`;
+    const uploaded = await uploadToCloudinary(
+      Buffer.from(await file.arrayBuffer()),
+      {
+        folder: "fluense/products/images",
+        public_id: `product_${params.id}`,
+        overwrite: true,
+        resource_type: "image",
+      }
+    );
+    product.imageUrl = optimizedImageUrl(uploaded.secure_url, 1200, 1200);
     await product.save();
     return ok(serializeDoc(product));
   } catch (e: any) {

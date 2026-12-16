@@ -43,7 +43,13 @@ export async function getAuthUser(req: NextRequest) {
   if (!token) return null;
   const payload = await verifyToken(token);
   if (!payload || !payload.sub) return null;
-  return payload as { sub: string; role: string; email: string };
+  return payload as {
+    sub: string;
+    role: string;
+    email: string;
+    tokenVersion?: number;
+    impersonatedBy?: string;
+  };
 }
 
 // Middleware helper — throws Response if not authenticated / wrong role

@@ -97,7 +97,7 @@ export default function ProductsPage() {
       <div className="flex-between" style={{ marginBottom:24 }}>
         <div>
           <h1 className="page-title">Product Catalogue</h1>
-          <p className="page-subtitle" style={{ marginBottom:0 }}>Manage products, descriptions and brochure links.</p>
+          <p className="page-subtitle" style={{ marginBottom:0 }}>Manage products, descriptions and product documents.</p>
         </div>
         <button className="btn btn-primary" onClick={openCreate}>Add Product</button>
       </div>
@@ -125,9 +125,9 @@ export default function ProductsPage() {
               {imagePreviewUrl && <img className="product-image-preview" src={imagePreviewUrl} alt="Medicine image preview" />}
             </div>
             <div style={{ gridColumn:"1 / -1" }}>
-              <label className="form-label">Brochure PDF</label>
-              <input className="form-input" type="file" accept="application/pdf,.pdf" onChange={e => setBrochureFile(e.target.files?.[0] || null)} />
-              <p style={{ fontSize:11.5, color:"var(--text-muted)", marginTop:5 }}>{brochureFile ? brochureFile.name : form.brochureUrl ? "Existing brochure will be kept unless replaced." : "Upload a PDF up to 10MB."}</p>
+              <label className="form-label">Product Document</label>
+              <input className="form-input" type="file" accept="application/pdf,.pdf,.ppt,.pptx,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation" onChange={e => setBrochureFile(e.target.files?.[0] || null)} />
+              <p style={{ fontSize:11.5, color:"var(--text-muted)", marginTop:5 }}>{brochureFile ? brochureFile.name : form.brochureUrl ? "Existing document will be kept unless replaced." : "Upload a PDF, PPT or PPTX up to 10MB."}</p>
             </div>
           </div>
           <div style={{ display:"flex", gap:8, marginTop:16 }}>
@@ -148,7 +148,7 @@ export default function ProductsPage() {
                   <td style={{ fontFamily:"monospace", fontSize:12, color:"var(--text-secondary)" }}>{product.code}</td>
                   <td style={{ fontWeight:500 }}>{product.name}</td>
                   <td style={{ maxWidth:280, fontSize:13, color:"var(--text-secondary)" }}>{product.description || "-"}</td>
-                  <td>{product.brochureUrl ? <a href={product.brochureUrl} target="_blank" rel="noreferrer" style={{ color:"var(--accent)", fontSize:13 }}>Open brochure</a> : <span style={{ color:"var(--text-muted)", fontSize:13 }}>-</span>}</td>
+                  <td>{product.brochureUrl ? <a href={product.brochureUrl} target="_blank" rel="noreferrer" style={{ color:"var(--accent)", fontSize:13 }}>Open document</a> : <span style={{ color:"var(--text-muted)", fontSize:13 }}>-</span>}</td>
                   <td>
                     <div style={{ display:"flex", gap:6 }}>
                       <button className="btn btn-secondary btn-sm" onClick={() => openEdit(product)}>Edit</button>

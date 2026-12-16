@@ -21,7 +21,6 @@ export default function DashboardPage() {
   const [attendance, setAttendance] = useState<any>(null);
   const [stats, setStats]         = useState<any>(null);
   const [visits, setVisits]       = useState<any[]>([]);
-  const [periodVisits, setPeriodVisits] = useState<any[]>([]);
   const [users, setUsers]         = useState<any[]>([]);
   const [goals, setGoals]         = useState<any[]>([]);
   const [regions, setRegions]     = useState<any[]>([]);
@@ -31,11 +30,10 @@ export default function DashboardPage() {
 
   const load = useCallback(async () => {
     if (!activeUser) return;
-    setLoading(true);
     try {
       const period = selectedPeriod === "7" ? "week" : "month";
       const scope: Record<string, string> = selectedRegion ? { regionId: selectedRegion } : {};
-      const [t, prod, catalog, todayAttendance, dashboardStats, recentVisits, allPeriodVisits, memberData, todayGoals] = await Promise.all([
+      const [t, prod, catalog, todayAttendance, dashboardStats, recentVisits, memberData, todayGoals] = await Promise.all([
         api.getVisitTrend({ days: selectedPeriod, ...scope }),
         api.getProductStats({ period, ...scope }),
         api.getProducts(),
@@ -44,7 +42,6 @@ export default function DashboardPage() {
           : api.getTodaySummary(scope),
         api.getDashboardStats({ period, ...scope }),
         api.getVisits({ days: selectedPeriod, limit: "8", ...scope }),
-        api.getVisits({ days: selectedPeriod, limit: "10000", ...scope }),
         api.getUsers({ role: "mr", ...scope }),
         api.getGoals({ date: localDate(), ...scope }),
       ]);
@@ -52,7 +49,6 @@ export default function DashboardPage() {
       setAttendance(activeUser.role === "mr" ? todayAttendance?.[0] || null : todayAttendance);
       setStats(dashboardStats);
       setVisits(recentVisits || []);
-      setPeriodVisits(allPeriodVisits || []);
       setUsers(memberData?.users || []);
       setGoals(todayGoals || []);
       const overall = prod.overall || {};
@@ -73,9 +69,9 @@ export default function DashboardPage() {
   const targetTotal = goals.reduce((sum, goal) => sum + (goal.target || 0), 0);
   const achievedTotal = goals.reduce((sum, goal) => sum + (goal.achieved || 0), 0);
   const targetPercent = targetTotal > 0 ? Math.min(100, Math.round((achievedTotal / targetTotal) * 100)) : 0;
-  const uniqueDoctors = new Set(periodVisits.map(visit => visit.clientId)).size;
+  const uniqueDoctors = stats?.uniqueClientsVisited ?? 0;
   const inactiveMembers = users.filter(user => user.status !== "active");
-  const visitedMemberIds = new Set(periodVisits.map(visit => visit.mrId));
+  const visitedMemberIds = new Set(stats?.visitedMrIds || []);
   const noVisitMembers = users.filter(user => user.status === "active" && !visitedMemberIds.has(user.id));
   const attentionItems = isMR
     ? [

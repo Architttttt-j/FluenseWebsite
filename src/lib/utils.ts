@@ -71,7 +71,11 @@ export async function getAuthUserDoc(req: NextRequest): Promise<any> {
   const payload = await getAuthUser(req);
   if (!payload) return null;
   const user = (await User.findById(payload.sub).select("-passwordHash").lean()) as any;
-  if (!user || user.status !== "active") return null;
+  if (
+    !user ||
+    user.status !== "active" ||
+    (payload.tokenVersion ?? 0) !== (user.authVersion ?? 0)
+  ) return null;
   return user;
 }
 

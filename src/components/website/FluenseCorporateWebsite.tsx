@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api-client";
 import IndiaMap from "./IndiaMap";
@@ -23,15 +24,6 @@ type PublicRegion = {
   name: string;
   city: string;
 };
-
-const enquiryOptions = [
-  "Product Enquiry",
-  "Distribution",
-  "Partnership",
-  "General Enquiry",
-  "Careers",
-  "Other",
-];
 
 const companyPresenceStates = ["Goa", "Maharashtra", "Karnataka"];
 const leadershipProfiles = [
@@ -63,11 +55,9 @@ export default function FluenseCorporateWebsite() {
     ["Website", companyInfo.website],
   ].filter(([, value]) => Boolean(value) && !isPlaceholderValue(value));
   const contactDetails = [
-    ["Address", companyInfo.address],
     ["Phone", companyInfo.phone],
     ["Email", companyInfo.email],
-    ["Website", companyInfo.website],
-  ].filter(([, value]) => !isPlaceholderValue(value));
+  ].filter(([, value]) => Boolean(value) && !isPlaceholderValue(value));
 
   useEffect(() => {
     api.getProducts()
@@ -89,6 +79,7 @@ export default function FluenseCorporateWebsite() {
         setRegionsError(error instanceof Error ? error.message : "Unable to load service regions.");
       })
       .finally(() => setRegionsLoading(false));
+
   }, []);
 
   const filteredProducts = useMemo(() => {
@@ -104,9 +95,9 @@ export default function FluenseCorporateWebsite() {
     <div className="fluense-site">
       <header className="site-header">
         <nav className="site-nav container" aria-label="Main navigation">
-          <a href="#home" className="brand" aria-label="Fluense Pharma home">
+          <Link href="/" className="brand" aria-label="Fluense Pharma home">
             <img src="/fluense-logo.svg" alt="" className="brand-logo" />
-          </a>
+          </Link>
 
           <button
             type="button"
@@ -122,7 +113,7 @@ export default function FluenseCorporateWebsite() {
           </button>
 
           <div id="site-navigation" className={`nav-group ${mobileMenuOpen ? "open" : ""}`}>
-            {navigation.map((item) => (
+            {navigation.filter((item) => item.href !== "#contact").map((item) => (
               <a key={item.label} href={item.href} onClick={() => setMobileMenuOpen(false)}>
                 {item.label}
               </a>
@@ -319,81 +310,6 @@ export default function FluenseCorporateWebsite() {
           </div>
         </section>
 
-        <section id="contact" className="section contact-section">
-          <div className="container">
-            <div className="section-heading centered">
-              <span className="eyebrow eyebrow-blue">Contact</span>
-              <h2>Get in Touch With Us</h2>
-              <p>
-                Send a product, distribution or partnership enquiry to our team.
-              </p>
-            </div>
-
-            <div className="contact-grid">
-              <div className="contact-card">
-                <h3>{companyInfo.name}</h3>
-                <ul>
-                  {contactDetails.map(([label, value]) => (
-                    <li key={label}>
-                      <strong>{label}</strong>
-                      <span>{value}</span>
-                    </li>
-                  ))}
-                </ul>
-                <div className="serving-box">
-                  <span>Serving</span>
-                  <strong>{regionsLoading ? "Loading regions…" : serviceCities.join(" · ") || "Contact us for coverage"}</strong>
-                </div>
-              </div>
-
-              <form className="contact-form">
-                <div className="field-grid">
-                  <label>
-                    <span>Full Name</span>
-                    <input type="text" name="fullName" placeholder="Enter your full name" />
-                  </label>
-                  <label>
-                    <span>Email Address</span>
-                    <input type="email" name="email" placeholder="Enter your email" />
-                  </label>
-                  <label>
-                    <span>Phone Number</span>
-                    <input type="tel" name="phone" placeholder="Enter your phone number" />
-                  </label>
-                  <label>
-                    <span>Company / Organization</span>
-                    <input type="text" name="company" placeholder="Company or organization" />
-                  </label>
-                  <label>
-                    <span>Subject</span>
-                    <input type="text" name="subject" placeholder="Enquiry subject" />
-                  </label>
-                  <label>
-                    <span>Product / Enquiry Type</span>
-                    <select name="enquiryType">
-                      {enquiryOptions.map((option) => (
-                        <option key={option} value={option}>
-                          {option}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-
-                <label className="full-width">
-                  <span>Message</span>
-                  <textarea name="message" rows={5} placeholder="Tell us how we can help..." />
-                </label>
-
-                <button type="submit" className="btn btn-primary submit-button">
-                  Send Enquiry
-                </button>
-
-                <p className="privacy-note">Your information will only be used to respond to your enquiry.</p>
-              </form>
-            </div>
-          </div>
-        </section>
       </main>
 
       <footer className="site-footer">
@@ -427,10 +343,18 @@ export default function FluenseCorporateWebsite() {
             </ul>
           </div>
 
-          <div>
+          <div id="contact">
             <h4>Contact</h4>
             <ul>
-              {contactDetails.map(([label, value]) => <li key={label}>{value}</li>)}
+              {contactDetails.map(([label, value]) => (
+                <li key={label}>
+                  {label === "Email" ? (
+                    <a href={`mailto:${value}`}>{value}</a>
+                  ) : label === "Phone" ? (
+                    <a href={`tel:${value.replace(/[^\d+]/g, "")}`}>{value}</a>
+                  ) : value}
+                </li>
+              ))}
             </ul>
           </div>
         </div>

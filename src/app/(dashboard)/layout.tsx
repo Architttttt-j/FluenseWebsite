@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import Sidebar from "@/components/layout/Sidebar";
 import { usePathname, useRouter } from "next/navigation";
@@ -25,15 +26,20 @@ function Guard({ children }: { children: React.ReactNode }) {
       <Sidebar />
       <div className="app-content" style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
         <header className="app-header" style={{ height: "var(--header-height)", background: "var(--bg-secondary)", borderBottom: "1px solid var(--border)", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 28px", flexShrink: 0 }}>
-          <h2 style={{ fontSize: 15, fontWeight: 600, color: "var(--text-primary)" }}>
-            {pathname.includes("/mr/") ? "MR Detail" :
-             pathname === "/mr" ? "MR Management" :
-             pathname === "/attendance" ? "Attendance" :
-             pathname === "/clients" ? "Clients" :
-             pathname === "/reports" ? "Reports" :
-             pathname === "/products" ? "Products" :
-             pathname.startsWith("/profile") ? "Profile" : "Dashboard"}
-          </h2>
+          <div className="app-header-title">
+            <Link href="/" className="app-header-brand" aria-label="Fluense home">
+              <img src="/fluense-logo.svg" alt="" />
+            </Link>
+            <h2 style={{ fontSize: 15, fontWeight: 600, color: "var(--text-primary)" }}>
+              {pathname.includes("/mr/") ? "MR Detail" :
+               pathname === "/mr" ? "MR Management" :
+               pathname === "/attendance" ? "Attendance" :
+               pathname === "/clients" ? "Clients" :
+               pathname === "/reports" ? "Reports" :
+               pathname === "/products" ? "Products" :
+               pathname.startsWith("/profile") ? "Profile" : "Dashboard"}
+            </h2>
+          </div>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <span className="header-region">{activeUser.region}</span>
             <div className="avatar" style={{ width: 32, height: 32, fontSize: 11 }}>

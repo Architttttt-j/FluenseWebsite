@@ -1,7 +1,12 @@
 import { NextRequest } from "next/server";
 import { connectDB } from "@/lib/db/mongoose";
-import { Visit, User, Client, Region } from "@/lib/models";
+import { Visit, User, Client } from "@/lib/models";
 import { ok, err, getAuthUserDoc, periodRange } from "@/lib/utils";
+
+type ProductStatsAggregation = {
+  overall: Array<{ _id: string; count: number }>;
+  byClientType: Array<{ _id: { type: string; product: string }; count: number }>;
+};
 
 export async function GET(req: NextRequest) {
   try {
@@ -31,34 +36,63 @@ export async function GET(req: NextRequest) {
       return ok({ overall: {}, byClientType: { doctor: {}, retailer: {}, stockist: {} } });
     }
 
-    const visits = await Visit.find(
-      { mrId: { $in: mrIds }, date: { $gte: range.start, $lte: range.end } },
-      { clientId: 1, products: 1 }
-    ).lean();
-
     const overall: Record<string, number> = {};
     const byType: Record<string, Record<string, number>> = {
       doctor: {}, retailer: {}, stockist: {},
     };
 
-    if (!visits.length) {
-      return ok({ overall, byClientType: byType });
+    const [stats] = await Visit.aggregate<ProductStatsAggregation>([
+      { $match: { mrId: { $in: mrIds }, date: { $gte: range.start, $lte: range.end } } },
+      { $unwind: "$products" },
+      {
+        $group: {
+          _id: { clientId: "$clientId", product: "$products" },
+          mentions: { $sum: 1 },
+        },
+      },
+      {
+        $lookup: {
+          from: Client.collection.name,
+          let: {
+            clientObjectId: {
+              $convert: { input: "$_id.clientId", to: "objectId", onError: null, onNull: null },
+            },
+          },
+          pipeline: [
+            { $match: { $expr: { $eq: ["$_id", "$$clientObjectId"] } } },
+            { $project: { _id: 0, type: 1 } },
+          ],
+          as: "client",
+        },
+      },
+      {
+        $set: {
+          clientType: { $ifNull: [{ $arrayElemAt: ["$client.type", 0] }, "unknown"] },
+        },
+      },
+      {
+        $facet: {
+          overall: [
+            { $group: { _id: "$_id.product", count: { $sum: "$mentions" } } },
+          ],
+          byClientType: [
+            {
+              $group: {
+                _id: { type: "$clientType", product: "$_id.product" },
+                count: { $sum: "$mentions" },
+              },
+            },
+          ],
+        },
+      },
+    ]);
+
+    for (const product of stats?.overall ?? []) {
+      overall[product._id] = product.count;
     }
-
-    // Only fetch clients that were actually visited, projecting only `type`
-    const clientIds = Array.from(new Set(visits.map((v: any) => v.clientId).filter(Boolean)));
-    const clients = clientIds.length
-      ? await Client.find({ _id: { $in: clientIds } }, { type: 1 }).lean()
-      : [];
-
-    const clientMap: Record<string, string> = {};
-    for (const c of clients) clientMap[(c as any)._id.toString()] = (c as any).type;
-
-    for (const v of visits as any[]) {
-      const type = clientMap[v.clientId] || "unknown";
-      for (const pid of v.products || []) {
-        overall[pid] = (overall[pid] || 0) + 1;
-        if (byType[type]) byType[type][pid] = (byType[type][pid] || 0) + 1;
+    for (const entry of stats?.byClientType ?? []) {
+      if (byType[entry._id.type]) {
+        byType[entry._id.type][entry._id.product] = entry.count;
       }
     }
 

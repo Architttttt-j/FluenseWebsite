@@ -14,6 +14,12 @@ export default function ProfilePage() {
   const [form, setForm]     = useState<any>({});
   const [saving, setSaving] = useState(false);
   const [stats, setStats]   = useState<any>(null);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [passwordStatus, setPasswordStatus] = useState("");
+  const [passwordStatusIsError, setPasswordStatusIsError] = useState(false);
 
   const targetId = params?.id || activeUser?.id;
   const isSelf = activeUser?.id === targetId;
@@ -48,6 +54,32 @@ export default function ProfilePage() {
     await api.updateUser(targetId!, { ...form, region: region?.name || user.region });
     const updated = await api.getUser(targetId!);
     setUser(updated); setEditing(false); setSaving(false);
+  };
+
+  const handleChangePassword = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setPasswordStatus("");
+
+    if (newPassword !== confirmPassword) {
+      setPasswordStatusIsError(true);
+      setPasswordStatus("New password and confirmation do not match.");
+      return;
+    }
+
+    setChangingPassword(true);
+    try {
+      await api.changePassword(currentPassword, newPassword);
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setPasswordStatusIsError(false);
+      setPasswordStatus("Password changed successfully.");
+    } catch (error) {
+      setPasswordStatusIsError(true);
+      setPasswordStatus(error instanceof Error ? error.message : "Unable to change password.");
+    } finally {
+      setChangingPassword(false);
+    }
   };
 
   if (!user) return <div className="page-content" style={{ display:"flex", alignItems:"center", justifyContent:"center", height:"80vh" }}><div className="spinner" style={{ width:32, height:32 }} /></div>;
@@ -135,6 +167,65 @@ export default function ProfilePage() {
             </div>
           </div>
         </div>
+
+        {isSelf && (
+          <form className="card" onSubmit={handleChangePassword} style={{ marginBottom:20 }}>
+            <h3 style={{ fontSize:15, fontWeight:700, marginBottom:8 }}>Change Password</h3>
+            <p style={{ fontSize:13, color:"var(--text-secondary)", marginBottom:16 }}>
+              Use at least 12 characters. Your current password is required to confirm this change.
+            </p>
+            <div style={{ display:"grid", gap:12, maxWidth:420 }}>
+              <label className="form-label">
+                Current password
+                <input
+                  className="form-input"
+                  type="password"
+                  autoComplete="current-password"
+                  value={currentPassword}
+                  onChange={event => setCurrentPassword(event.target.value)}
+                  required
+                />
+              </label>
+              <label className="form-label">
+                New password
+                <input
+                  className="form-input"
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={12}
+                  maxLength={72}
+                  value={newPassword}
+                  onChange={event => setNewPassword(event.target.value)}
+                  required
+                />
+              </label>
+              <label className="form-label">
+                Confirm new password
+                <input
+                  className="form-input"
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={12}
+                  maxLength={72}
+                  value={confirmPassword}
+                  onChange={event => setConfirmPassword(event.target.value)}
+                  required
+                />
+              </label>
+            </div>
+            {passwordStatus && (
+              <p
+                role={passwordStatusIsError ? "alert" : "status"}
+                style={{ color:passwordStatusIsError ? "var(--danger, #b42318)" : "var(--accent)", marginTop:12, fontSize:13 }}
+              >
+                {passwordStatus}
+              </p>
+            )}
+            <button type="submit" className="btn btn-primary btn-sm" disabled={changingPassword} style={{ marginTop:16 }}>
+              {changingPassword ? "Changing password..." : "Update Password"}
+            </button>
+          </form>
+        )}
 
         {user.role === "mr" && stats && (
           <div className="card">

@@ -7,32 +7,94 @@ import { downloadCsv } from "@/lib/csv";
 
 const localDate = () => new Date().toLocaleDateString("en-CA");
 
+type UserRole = "head_admin" | "admin" | "mr";
+type UserStatus = "active" | "inactive";
+
+interface MRUser {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  region: string;
+  status: UserStatus;
+  phone?: string;
+}
+
+interface Region {
+  id: string;
+  name: string;
+}
+
+interface Goal {
+  mrId: string;
+  target: number;
+  achieved?: number;
+}
+
+interface MemberForm {
+  name: string;
+  email: string;
+  password: string;
+  role: "mr" | "admin";
+  regionId: string;
+  phone: string;
+  dob: string;
+}
+
+type MemberFormField = {
+  label: string;
+  key: Exclude<keyof MemberForm, "role" | "regionId" | "password">;
+  type: "text" | "email" | "date";
+  placeholder: string;
+};
+
+const roleLabel: Record<UserRole, string> = {
+  head_admin: "Head Admin",
+  admin: "Regional Admin",
+  mr: "Medical Rep",
+};
+
+const memberFields: MemberFormField[] = [
+  { label: "Full Name *", key: "name", type: "text", placeholder: "John Doe" },
+  { label: "Work Email *", key: "email", type: "email", placeholder: "name@fluense.com" },
+  { label: "Date of Birth", key: "dob", type: "date", placeholder: "" },
+  { label: "Phone", key: "phone", type: "text", placeholder: "+91 99999 00000" },
+];
+
 export default function MRPage() {
   const { activeUser, impersonateUser } = useAuth();
   const router = useRouter();
-  const [users, setUsers]         = useState<any[]>([]);
-  const [regions, setRegions]     = useState<any[]>([]);
-  const [targets, setTargets]     = useState<Record<string, any>>({});
-  const [search, setSearch]       = useState("");
+  const [users, setUsers] = useState<MRUser[]>([]);
+  const [regions, setRegions] = useState<Region[]>([]);
+  const [targets, setTargets] = useState<Record<string, Goal>>({});
+  const [search, setSearch] = useState("");
   const [filterRegion, setFilterRegion] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
   const [showModal, setShowModal] = useState(false);
-  const [targetMr, setTargetMr] = useState<any>(null);
-  const [saving, setSaving]       = useState(false);
+  const [targetMr, setTargetMr] = useState<MRUser | null>(null);
+  const [saving, setSaving] = useState(false);
   const [savingTarget, setSavingTarget] = useState(false);
-  const [form, setForm]           = useState({ name:"", email:"", password:"", role:"mr", regionId:"", phone:"", dob:"" });
+  const [form, setForm] = useState<MemberForm>({
+    name: "",
+    email: "",
+    password: "",
+    role: "mr",
+    regionId: "",
+    phone: "",
+    dob: "",
+  });
   const [targetForm, setTargetForm] = useState({ date: localDate(), target: "", description: "" });
 
   const load = useCallback(async () => {
-    const params: any = {};
+    const params: Record<string, string> = {};
     if (search) params.search = search;
     if (filterRegion) params.regionId = filterRegion;
     if (filterStatus) params.status = filterStatus;
     const data = await api.getUsers(params);
-    setUsers(data.users || []);
+    setUsers((data.users || []) as MRUser[]);
     if (activeUser?.role !== "mr") {
       const goals = await api.getGoals({ date: localDate(), ...(filterRegion ? { regionId: filterRegion } : {}) });
-      setTargets((goals || []).reduce((map: Record<string, any>, goal: any) => {
+      setTargets(((goals || []) as Goal[]).reduce((map: Record<string, Goal>, goal: Goal) => {
         map[goal.mrId] = goal;
         return map;
       }, {}));
@@ -40,7 +102,9 @@ export default function MRPage() {
   }, [search, filterRegion, filterStatus, activeUser?.role]);
 
   useEffect(() => { load(); }, [load]);
-  useEffect(() => { api.getRegions().then(setRegions); }, []);
+  useEffect(() => {
+    api.getRegions().then((data) => setRegions((data || []) as Region[]));
+  }, []);
 
   const handleToggle = async (id: string) => {
     await api.toggleStatus(id);
@@ -51,10 +115,10 @@ export default function MRPage() {
     if (!form.name || !form.email || !form.password || !form.regionId) return;
     setSaving(true);
     try {
-      const region = regions.find((r: any) => r.id === form.regionId);
+      const region = regions.find((r) => r.id === form.regionId);
       await api.createUser({ ...form, region: region?.name || "" });
       setShowModal(false);
-      setForm({ name:"", email:"", password:"", role:"mr", regionId:"", phone:"", dob:"" });
+      setForm({ name: "", email: "", password: "", role: "mr", regionId: "", phone: "", dob: "" });
       load();
     } finally { setSaving(false); }
   };
@@ -72,17 +136,16 @@ export default function MRPage() {
 
   const exportCsv = () => {
     if (!users.length) return;
-    downloadCsv("mr-management-report.csv", ["Name", "Email", "Role", "Region", "Status", "Phone"], users.map((user: any) => [
+    downloadCsv("mr-management-report.csv", ["Name", "Email", "Role", "Region", "Status", "Phone"], users.map((user) => [
       user.name,
       user.email,
-      roleLabel[user.role] || user.role,
+      roleLabel[user.role],
       user.region,
       user.status,
       user.phone,
     ]));
   };
 
-  const roleLabel: Record<string, string> = { head_admin:"Head Admin", admin:"Regional Admin", mr:"Medical Rep" };
   const isHA = activeUser?.role === "head_admin";
   const isAdmin = activeUser?.role === "admin";
 
@@ -108,7 +171,7 @@ export default function MRPage() {
         {isHA && (
           <select className="form-select" value={filterRegion} onChange={e => setFilterRegion(e.target.value)} style={{ width:"auto" }}>
             <option value="">All Regions</option>
-            {regions.map((r: any) => <option key={r.id} value={r.id}>{r.name}</option>)}
+            {regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
           </select>
         )}
         <select className="form-select" value={filterStatus} onChange={e => setFilterStatus(e.target.value)} style={{ width:"auto" }}>
@@ -125,7 +188,7 @@ export default function MRPage() {
               <th>Name</th><th>Email</th><th>Role</th><th>Region</th><th>Today&apos;s Target</th><th>Status</th><th>Actions</th>
             </tr></thead>
             <tbody>
-              {users.map((u: any) => (
+              {users.map((u) => (
                 <tr key={u.id}>
                   <td>
                     <div style={{ display:"flex", alignItems:"center", gap:10 }}>
@@ -175,21 +238,16 @@ export default function MRPage() {
               <button onClick={() => setShowModal(false)} style={{ background:"none", border:"none", color:"var(--text-secondary)", cursor:"pointer", fontSize:20 }}>×</button>
             </div>
             <div className="grid-2">
-              {[
-                { label:"Full Name *",    key:"name",     type:"text",  placeholder:"John Doe" },
-                { label:"Work Email *",   key:"email",    type:"email", placeholder:"name@fluense.com" },
-                { label:"Date of Birth",  key:"dob",      type:"date",  placeholder:"" },
-                { label:"Phone",          key:"phone",    type:"text",  placeholder:"+91 99999 00000" },
-              ].map(f => (
+              {memberFields.map((f) => (
                 <div key={f.key} className="form-group">
                   <label className="form-label">{f.label}</label>
                   <input className="form-input" type={f.type} placeholder={f.placeholder}
-                    value={(form as any)[f.key]} onChange={e => setForm({ ...form, [f.key]: e.target.value })} />
+                    value={form[f.key]} onChange={e => setForm({ ...form, [f.key]: e.target.value })} />
                 </div>
               ))}
               <div className="form-group">
                 <label className="form-label">Role</label>
-                <select className="form-select" value={form.role} onChange={e => setForm({ ...form, role: e.target.value })}>
+                <select className="form-select" value={form.role} onChange={e => setForm({ ...form, role: e.target.value as MemberForm["role"] })}>
                   <option value="mr">Medical Representative</option>
                   {isHA && <option value="admin">Regional Admin</option>}
                 </select>
@@ -198,7 +256,7 @@ export default function MRPage() {
                 <label className="form-label">Region *</label>
                 <select className="form-select" value={form.regionId} onChange={e => setForm({ ...form, regionId: e.target.value })}>
                   <option value="">Select Region</option>
-                  {(isAdmin ? regions.filter((r: any) => r.id === activeUser?.regionId) : regions).map((r: any) => (
+                  {(isAdmin ? regions.filter((r) => r.id === activeUser?.regionId) : regions).map((r) => (
                     <option key={r.id} value={r.id}>{r.name}</option>
                   ))}
                 </select>

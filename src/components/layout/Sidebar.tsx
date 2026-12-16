@@ -9,6 +9,7 @@ const NAV = [
   { path: "/mr",          label: "MR Management",  roles: ["head_admin","admin"],        icon: "users" },
   { path: "/attendance",  label: "Attendance",     roles: ["head_admin","admin","mr"],  icon: "clock" },
   { path: "/clients",     label: "Clients",        roles: ["head_admin","admin","mr"],  icon: "map-pin" },
+  { path: "/regions",     label: "Regions",        roles: ["head_admin"],                icon: "map-pin" },
   { path: "/reports",     label: "Reports",        roles: ["head_admin","admin"],        icon: "bar-chart" },
   { path: "/products",    label: "Products",       roles: ["head_admin"],                icon: "package" },
   { path: "/profile",     label: "Profile",        roles: ["head_admin","admin","mr"],  icon: "user" },
@@ -52,9 +53,9 @@ export default function Sidebar() {
       display: "flex", flexDirection: "column", transition: "width 0.25s ease", overflow: "hidden",
     }}>
       {/* Logo */}
-      <div className="sidebar-brand" style={{ height: "var(--header-height)", display: "flex", alignItems: "center", padding: collapsed ? "0 18px" : "0 20px", gap: 12, borderBottom: "1px solid var(--border)", flexShrink: 0 }}>
+      <Link href="/" className="sidebar-brand" aria-label="Fluense home" style={{ height: "var(--header-height)", display: "flex", alignItems: "center", padding: collapsed ? "0 18px" : "0 20px", gap: 12, borderBottom: "1px solid var(--border)", flexShrink: 0 }}>
         <img src="/fluense-logo.svg" alt="Fluense Healthcare Pvt. Ltd." style={{ width: collapsed ? 36 : 190, height: collapsed ? 36 : "auto", objectFit: collapsed ? "cover" : "contain", objectPosition: "left center", flexShrink: 0 }} />
-      </div>
+      </Link>
 
       {/* Nav */}
       <nav className="sidebar-nav" style={{ flex: 1, padding: "12px 10px", overflowY: "auto" }}>

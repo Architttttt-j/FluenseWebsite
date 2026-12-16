@@ -21,6 +21,7 @@ export async function POST(req: NextRequest) {
       sub: user._id.toString(),
       role: user.role,
       email: user.email,
+      tokenVersion: user.authVersion ?? 0,
     });
 
     return ok({ access_token: token, token_type: "bearer", user: serializeUser(user) });

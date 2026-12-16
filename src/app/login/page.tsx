@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 
@@ -21,9 +22,11 @@ function LoginForm() {
 
   return (
     <div className="login-shell">
+      <Link href="/" className="login-brand" aria-label="Fluense home">
+        <img src="/fluense-logo.svg" alt="" />
+      </Link>
       <div className="login-panel fade-in">
         <div style={{ textAlign: "center", marginBottom: 32 }}>
-          <img src="/fluense-logo.svg" alt="Fluense Healthcare Pvt. Ltd." style={{ display: "block", width: "100%", height: "auto", margin: "0 auto 20px" }} />
           <p style={{ color: "var(--text-secondary)", fontSize: 13.5 }}>Medical Representative Platform</p>
         </div>
 

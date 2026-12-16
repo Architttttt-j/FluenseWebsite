@@ -1,4 +1,4 @@
-import mongoose, { Schema, model, models } from "mongoose";
+import mongoose, { Schema, model, models, type Model } from "mongoose";
 
 // ─── Region ─────────────────────────────────────────────────────────────────
 const RegionSchema = new Schema({
@@ -23,6 +23,7 @@ const UserSchema = new Schema({
   joinDate:     { type: String, default: null },
   status:       { type: String, enum: ["active", "inactive"], default: "active" },
   avatarUrl:    { type: String, default: null },
+  authVersion:  { type: Number, default: 0 },
 }, { timestamps: true });
 
 UserSchema.index({ role: 1, regionId: 1, status: 1 });
@@ -113,3 +114,21 @@ const ProductSchema = new Schema({
 
 ProductSchema.index({ name: 1 });
 export const Product = models.Product || model("Product", ProductSchema);
+
+// ─── EnquiryRateLimit ────────────────────────────────────────────────────────
+type EnquiryRateLimitRecord = {
+  key: string;
+  count: number;
+  expiresAt: Date;
+};
+
+const EnquiryRateLimitSchema = new Schema<EnquiryRateLimitRecord>({
+  key:       { type: String, required: true, unique: true },
+  count:     { type: Number, required: true, default: 0 },
+  expiresAt: { type: Date, required: true },
+});
+
+EnquiryRateLimitSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+export const EnquiryRateLimit: Model<EnquiryRateLimitRecord> =
+  (models.EnquiryRateLimit as Model<EnquiryRateLimitRecord> | undefined) ||
+  model<EnquiryRateLimitRecord>("EnquiryRateLimit", EnquiryRateLimitSchema);

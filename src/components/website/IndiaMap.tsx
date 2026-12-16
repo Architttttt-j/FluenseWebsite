@@ -95,11 +95,7 @@ export default function IndiaMap({ presenceStates }: IndiaMapProps) {
       ) : (
         <p className="india-map-status" role="status">Loading the India map…</p>
       )}
-      <p className="india-map-caption" role="status" aria-live="polite">
-        {hoveredState
-          ? `${hoveredState}${activeStates.has(hoveredState.toLowerCase()) ? " · Fluense Pharma presence" : ""}`
-          : `${presenceStates.join(" · ")} highlighted`}
-      </p>
+      {/* Caption removed per request – map now appears without bottom text */}
     </div>
   );
 }
